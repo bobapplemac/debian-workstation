@@ -1,6 +1,8 @@
 #!/bin/bash
 # Read-only workstation checks. Run as the desktop user in Cinnamon X11.
 set -uo pipefail
+# Debian desktop users may not have kmod's administrative binary paths in PATH.
+export PATH="${PATH:-/usr/bin:/bin}:/usr/sbin:/sbin"
 root=$(cd "$(dirname "$0")/.." && pwd)
 failures=0
 check() {

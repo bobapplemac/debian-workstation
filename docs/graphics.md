@@ -184,6 +184,14 @@ glxinfo -B
 journalctl -b -k --no-pager | grep -Ei 'nvidia|nouveau|verification|key was rejected'
 ```
 
+The Python and workstation verifiers add `/usr/sbin` and `/sbin` to their own
+command search path, so regular desktop accounts can find kmod tools without
+changing shell configuration or running the read-only verifier as root. The boot
+service is enabled during provisioning and first runs at the next boot. Before
+that reboot, an enabled but inactive service is expected; inspect its current-boot
+journal with `sudo journalctl -b -u debian-workstation-nvidia-verify.service` to
+distinguish a service that has not run from a failed or skipped invocation.
+
 Confirm the GPU, open module and accelerated renderer, then test resolution changes
 and logout/login. Hybrid/multi-GPU routing remains native; the installer does not
 force an NVIDIA-only Xorg configuration.

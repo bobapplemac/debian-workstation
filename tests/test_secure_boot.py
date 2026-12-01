@@ -173,6 +173,22 @@ class EnrollmentTests(unittest.TestCase):
             self.assertEqual(sb.configured_certificate('6.12-test', directory), Path('/last/cert.der'))
 
 
+class CommandPathTests(unittest.TestCase):
+    @unittest.skipUnless(os.name == 'posix', 'POSIX executable search required')
+    def test_regular_user_path_finds_administrative_tools_without_changing_environment(self):
+        with tempfile.TemporaryDirectory() as temp:
+            administrative = Path(temp)/'sbin'
+            administrative.mkdir()
+            command = administrative/'fixture-modinfo'
+            command.write_text('#!/bin/sh\nprintf "fixture module metadata\\n"\n')
+            command.chmod(0o755)
+            with patch.dict(os.environ, PATH='/usr/bin:/bin'), \
+                    patch.object(sb, 'ADMIN_PATHS', (str(administrative),)):
+                before = os.environ['PATH']
+                self.assertEqual(sb.run('fixture-modinfo', text=True).stdout, 'fixture module metadata\n')
+                self.assertEqual(os.environ['PATH'], before)
+
+
 @unittest.skipUnless(shutil.which('openssl'), 'OpenSSL required for real signature fixtures')
 class SignatureTests(unittest.TestCase):
     @classmethod

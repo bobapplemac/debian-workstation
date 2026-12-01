@@ -36,6 +36,8 @@
 
 ### Fixed
 
+- Find kmod tools when running NVIDIA/workstation verification from a regular
+  Debian desktop account whose PATH omits /usr/sbin and /sbin.
 - Correct mokutil 0.7.2 enrollment detection: exit 0 means not enrolled, while
   exit 1 can mean enrolled, pending or blocked. Inspect its diagnostic and reject
   trust-query errors instead of offering unnecessary enrollment or accepting an

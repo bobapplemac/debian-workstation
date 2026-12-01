@@ -23,11 +23,15 @@ STATE = Path('/var/lib/debian-workstation/nvidia-boot.json')
 CERT = STATE.with_name('nvidia-signing.der')
 MAGIC = b'~Module signature appended~\n'
 MODULES = ('nvidia', 'nvidia_modeset', 'nvidia_drm', 'nvidia_uvm')
+ADMIN_PATHS = ('/usr/sbin', '/sbin')
 
 
 def run(*args, check=True, **kwargs):
+    # Debian regular-user sessions commonly omit sbin; kmod is still installed.
+    # Extend only this child process's search path, not the user's shell settings.
+    command_path = os.pathsep.join((os.environ.get('PATH', os.defpath), *ADMIN_PATHS))
     return subprocess.run(args, check=check, capture_output=True,
-                          env=dict(os.environ, LC_ALL='C'), **kwargs)
+                          env=dict(os.environ, LC_ALL='C', PATH=command_path), **kwargs)
 
 
 def secure_boot(efi=Path('/sys/firmware/efi')):

@@ -34,6 +34,14 @@ experiments were discarded and are not included in the installer.
 
 ## Automated checks
 
+The 2026-12-01 regular-user PATH correction passed all 86 tests, including a real
+child-process lookup fixture with administrative tools absent from the caller's
+PATH. Shell, systemd and documentation/configuration checks also passed. Physical
+feedback confirmed existing-certificate detection, NVIDIA-SMI initialization and
+accelerated RTX 5060 Ti OpenGL rendering. The boot verifier was enabled after the
+reported boot began, so automatic execution still awaits a subsequent reboot;
+the regular-user verifier's missing-modinfo lookup is corrected in source.
+
 The 2026-12-01 correction passed all 85 tests, including 24 Secure Boot tests,
 with no skips. Physical feedback exposed an inverted mokutil 0.7.2 `--test-key`
 exit-code assumption in the initial implementation and mocks. Regression fixtures

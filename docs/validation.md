@@ -34,6 +34,14 @@ experiments were discarded and are not included in the installer.
 
 ## Automated checks
 
+The 2026-12-01 correction passed all 85 tests, including 24 Secure Boot tests,
+with no skips. Physical feedback exposed an inverted mokutil 0.7.2 `--test-key`
+exit-code assumption in the initial implementation and mocks. Regression fixtures
+now follow upstream diagnostics and return codes for enrolled, unenrolled, pending,
+blocked, built-in/firmware trust and query errors. The prior 81-test run did not
+validate that external contract. Shell, systemd and documentation checks passed
+again; the corrected behavior still needs confirmation on the workstation.
+
 The 2026-11-30 Secure Boot change passed all 81 regression tests under Debian WSL,
 including 20 enrollment/signature/boot tests, with no skips. Real Linux sign-file
 and OpenSSL fixtures verify actual signature matching, same-name wrong-certificate

@@ -54,16 +54,46 @@ class EnrollmentTests(unittest.TestCase):
     def test_enrolled_and_pending_do_not_prompt_or_import_on_rerun(self):
         for state in ('enrolled', 'pending'):
             with self.subTest(state=state), patch.object(sb, 'run') as run, patch('builtins.open') as terminal:
-                run.side_effect = [result(), result(returncode=0 if state == 'enrolled' else 1)]
+                # mokutil 0.7.2 test_key() returns 1 for an existing enrollment.
+                run.side_effect = [result(), result(f'{self.cert} is already enrolled\n', returncode=1)]
                 if state == 'pending':
-                    run.side_effect = [result(), result(returncode=1), result(listing(self.der))]
+                    run.side_effect = [result(), result(f'{self.cert} is already in the enrollment request\n', returncode=1), result(listing(self.der))]
                 self.assertEqual(sb.arrange_enrollment(self.cert, self.der), state)
                 terminal.assert_not_called()
                 self.assertFalse(any('--import' in call.args for call in run.call_args_list))
 
     def test_unrelated_pending_key_is_not_treated_as_our_enrollment(self):
-        with patch.object(sb, 'run', side_effect=[result(), result(returncode=1), result(listing(b'other'))]):
+        with patch.object(sb, 'run', side_effect=[result(), result(f'{self.cert} is not enrolled\n'), result(listing(b'other'))]):
             self.assertEqual(sb.enrollment(self.cert, self.der), 'missing')
+
+    def test_unenrolled_exit_zero_does_not_count_as_trusted(self):
+        with patch.object(sb, 'run', side_effect=[result(), result(f'{self.cert} is not enrolled\n'), result()]):
+            self.assertEqual(sb.enrollment(self.cert, self.der), 'missing')
+
+    def test_mokutil_errors_and_blocked_keys_never_offer_import(self):
+        cases = (result(returncode=255, stderr='Failed to open certificate'),
+                 result(returncode=1, stderr='EFI variables are not supported on this system'),
+                 result(f'{self.cert} is blocked in dbx\n', returncode=1),
+                 result(f'{self.cert} is blocked in MokListX\n', returncode=1),
+                 result('unexpected output', returncode=0))
+        for tested in cases:
+            with self.subTest(tested=tested), patch.object(sb, 'run', side_effect=[result(), tested]), \
+                    patch('builtins.open') as terminal:
+                with self.assertRaisesRegex(ValueError, 'Cannot establish'):
+                    sb.arrange_enrollment(self.cert, self.der)
+                terminal.assert_not_called()
+
+    def test_firmware_db_and_kernel_builtin_trust_are_recognized(self):
+        cases = (result(f'{self.cert} is already in db\n', returncode=1),
+                 result(returncode=255, stderr=f'{self.cert} is already in the built-in trusted keyring\n'))
+        for tested in cases:
+            with self.subTest(tested=tested), patch.object(sb, 'run', side_effect=[result(), tested]):
+                self.assertEqual(sb.enrollment(self.cert, self.der), 'enrolled')
+
+    def test_inconsistent_pending_result_is_an_error(self):
+        with patch.object(sb, 'run', side_effect=[result(), result(f'{self.cert} is already in the enrollment request\n', returncode=1), result()]):
+            with self.assertRaisesRegex(ValueError, 'fingerprint is absent'):
+                sb.enrollment(self.cert, self.der)
 
     def test_pending_deletion_is_not_overridden(self):
         with patch.object(sb, 'run', return_value=result(listing(self.der))):

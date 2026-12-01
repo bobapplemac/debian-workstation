@@ -113,6 +113,10 @@ Private keys and enrollment passwords are never copied or stored by this project
 The installer checks actual MOK state on every run: an enrolled certificate needs
 no import, an exact pending-enrollment fingerprint needs no second request, and a
 pending deletion stops for review. An unrelated pending certificate does not count.
+The check interprets mokutil 0.7.2's diagnostic together with its exit code:
+`--test-key` returns 0 for an unenrolled certificate and 1 for an enrolled,
+pending or blocked certificate. Blocked keys and query errors stop with their
+diagnostic; firmware-db or built-in kernel trust also avoids an unnecessary import.
 
 When enrollment is needed, the installer offers to run `mokutil --import` through
 the controlling terminal. Accept and choose a temporary password at mokutil's own

@@ -36,6 +36,10 @@
 
 ### Fixed
 
+- Correct mokutil 0.7.2 enrollment detection: exit 0 means not enrolled, while
+  exit 1 can mean enrolled, pending or blocked. Inspect its diagnostic and reject
+  trust-query errors instead of offering unnecessary enrollment or accepting an
+  unenrolled certificate as trusted.
 - Handle NVIDIA Secure Boot enrollment after verifying the actual DKMS module
   signatures; recognize enrolled/pending certificates, offer interactive MOK
   import, and provide unattended/console recovery instructions without disabling

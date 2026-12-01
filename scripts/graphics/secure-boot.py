@@ -150,10 +150,27 @@ def enrollment(cert, der):
     if fingerprint in listed_fingerprints(deleting):
         raise ValueError('The NVIDIA signing certificate is pending MOK deletion. '
                          'Resolve that request before provisioning; it was not changed automatically.')
-    if run('mokutil', '--test-key', str(cert), check=False).returncode == 0:
+    # mokutil 0.7.2 test_key(): 0 means enrollable/not enrolled; 1 means
+    # enrolled, queued OR blocked. Errors can also mean already trusted in the
+    # built-in keyring. Check the diagnostic as well; never invert a shell-style
+    # success code or turn an EFI/read error into permission to import.
+    tested = run('mokutil', '--test-key', str(cert), check=False, text=True)
+    message = tested.stdout.strip()
+    if tested.returncode == 1 and message in (
+            f'{cert} is already enrolled', f'{cert} is already in db'):
         return 'enrolled'
+    if tested.returncode == 255 and tested.stderr.strip() == f'{cert} is already in the built-in trusted keyring':
+        return 'enrolled'
+    if not ((tested.returncode == 0 and message == f'{cert} is not enrolled') or
+            (tested.returncode == 1 and message == f'{cert} is already in the enrollment request')):
+        raise ValueError(f'Cannot establish NVIDIA certificate trust (mokutil exit {tested.returncode}): '
+                         +(tested.stdout+tested.stderr).strip())
     pending = run('mokutil', '--list-new', text=True).stdout
-    return 'pending' if fingerprint in listed_fingerprints(pending) else 'missing'
+    if fingerprint in listed_fingerprints(pending):
+        return 'pending'
+    if tested.returncode == 1:
+        raise ValueError('mokutil reports pending enrollment but its fingerprint is absent from --list-new; rerun after resolving the inconsistent EFI state.')
+    return 'missing'
 
 
 def instructions(cert, status):

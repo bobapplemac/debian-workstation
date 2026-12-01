@@ -200,9 +200,12 @@ Physical RTX 5060 Ti testing reported on 2026-11-30 validated detection, the off
 repository, NVIDIA 620.70.10 open-module installation and DKMS compilation. Secure
 Boot initially rejected the unenrolled signer; manual import of
 `/var/lib/dkms/mok.pub` and MOK enrollment restored driver/display operation.
-The new automated enrollment/boot-verification flow still requires a fresh
-hardware run. Fixture tests and signed-repository simulations remain separate
-from that hardware acceptance.
+On 2026-12-01, the corrected enrolled-certificate detection skipped duplicate
+imports; the automatic boot verifier and normal desktop-user verification both
+passed on kernel 6.12.118+deb13-amd64. NVIDIA-SMI and accelerated OpenGL were
+confirmed. A fresh import through the interactive prompt and deferred/pending/
+canceled firmware enrollment still require hardware acceptance. Fixture tests and
+signed-repository simulations remain separate from that hardware acceptance.
 
 Optional read-only live dependency test (APT, python3-apt, network and a verified
 keyring required):

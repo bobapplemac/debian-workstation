@@ -28,19 +28,26 @@ integrated workflow, rather than only rerunning modules on the development deskt
 | Package policy | Isolated libapt candidate/security-fallback tests and removal checks passed |
 | NVIDIA metadata/dependencies | Signed repository/package manifests support the tested open RTX 5060 Ti and Debian proprietary GTX 1080 fixtures |
 | Physical RTX 5060 Ti — 2026-11-30 | User confirmed NVIDIA 620.70.10 open-module installation/DKMS build; manual MOK import and reboot enrollment resolved Secure Boot rejection and restored display operation |
+| Physical RTX 5060 Ti — 2026-12-01 | Existing signer recognized without import; boot verifier exited successfully on kernel 6.12.118+deb13-amd64; regular-user verification passed after updating to 48c817d; NVIDIA-SMI and accelerated OpenGL confirmed |
 
 The native Cinnamon lock screen is the accepted implementation. Alternate-locker
 experiments were discarded and are not included in the installer.
 
 ## Automated checks
 
+The source-persistence cleanup correction passed all 87 tests on 2026-12-01,
+with no skips. Its regression executes the runner's persistence invocation with
+a local import and confirms no bytecode cache is created in downloaded source.
+Shell, systemd and documentation/configuration checks passed as well.
+
 The 2026-12-01 regular-user PATH correction passed all 86 tests, including a real
 child-process lookup fixture with administrative tools absent from the caller's
 PATH. Shell, systemd and documentation/configuration checks also passed. Physical
 feedback confirmed existing-certificate detection, NVIDIA-SMI initialization and
 accelerated RTX 5060 Ti OpenGL rendering. The boot verifier was enabled after the
-reported boot began, so automatic execution still awaits a subsequent reboot;
-the regular-user verifier's missing-modinfo lookup is corrected in source.
+reported boot began in the initial output. Subsequent boot logs confirmed a
+successful automatic run, and the user confirmed the normal verifier after
+installing the updated helper.
 
 The 2026-12-01 correction passed all 85 tests, including 24 Secure Boot tests,
 with no skips. Physical feedback exposed an inverted mokutil 0.7.2 `--test-key`
@@ -48,7 +55,7 @@ exit-code assumption in the initial implementation and mocks. Regression fixture
 now follow upstream diagnostics and return codes for enrolled, unenrolled, pending,
 blocked, built-in/firmware trust and query errors. The prior 81-test run did not
 validate that external contract. Shell, systemd and documentation checks passed
-again; the corrected behavior still needs confirmation on the workstation.
+again; subsequent workstation output confirmed the corrected enrolled-key check.
 
 The 2026-11-30 Secure Boot change passed all 81 regression tests under Debian WSL,
 including 20 enrollment/signature/boot tests, with no skips. Real Linux sign-file
@@ -72,9 +79,11 @@ generated Python bytecode does not.
 
 ## Separate scenario/hardware validation
 
-The reported RTX 5060 Ti result establishes the existing package/build path and
-manual enrollment recovery. The new automatic enrollment/boot verifier still
-needs hardware acceptance. Other GPU families, Secure Boot configurations,
+The reported RTX 5060 Ti results establish the package/build path, manual MOK
+recovery, existing-enrollment detection, automatic boot verification and normal
+desktop-user verification. A fresh interactive import/firmware enrollment through
+the new prompt and deferred/pending/canceled firmware paths still need hardware
+acceptance. Other GPU families, Secure Boot configurations,
 hypervisors, multi-monitor/HiDPI and additional network profiles are not established
 by that result or the VMware acceptance. Wayland and existing desktop
 conversion are outside the supported baseline. See [graphics](graphics.md),

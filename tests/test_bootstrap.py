@@ -2,7 +2,10 @@
 import gzip
 import io
 import json
+import os
 from pathlib import Path
+import shutil
+import subprocess
 import sys
 import tarfile
 import tempfile
@@ -24,6 +27,24 @@ def bundle(extra=(), truncate=False):
     data=stream.getvalue();return data[:-8] if truncate else data
 
 class BootstrapTests(unittest.TestCase):
+    @unittest.skipUnless(os.name == 'posix' and shutil.which('bash'), 'POSIX shell required')
+    def test_persist_invocation_does_not_cache_imports_in_downloaded_source(self):
+        invocation = [line.strip() for line in (ROOT/'lib/runner.sh').read_text().splitlines()
+                      if 'scripts/persist.py' in line]
+        self.assertEqual(len(invocation), 1)
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp)/'source'
+            scripts = source/'scripts'
+            scripts.mkdir(parents=True)
+            (scripts/'persist.py').write_text('import files\n')
+            (scripts/'files.py').write_text('from pathlib import Path\nPath(__file__).with_name("imported").touch()\n')
+            environment = dict(os.environ, DW_ROOT=str(source), installed=str(Path(temp)/'installed'))
+            environment.pop('PYTHONDONTWRITEBYTECODE', None)
+            subprocess.run(['bash', '-ec', invocation[0]], env=environment,
+                           check=True, capture_output=True, text=True)
+            self.assertTrue((scripts/'imported').is_file())
+            self.assertFalse((scripts/'__pycache__').exists())
+
     def run_source(self,data,target):
         def request(req,timeout):
             return io.BytesIO(json.dumps({'sha':'a'*40}).encode() if '/commits/' in req.full_url else data)

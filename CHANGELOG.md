@@ -36,6 +36,8 @@
 
 ### Fixed
 
+- Suppress bytecode during elevated source persistence so regular-user bootstrap
+  cleanup does not fail on root-owned __pycache__ files after successful setup.
 - Find kmod tools when running NVIDIA/workstation verification from a regular
   Debian desktop account whose PATH omits /usr/sbin and /sbin.
 - Correct mokutil 0.7.2 enrollment detection: exit 0 means not enrolled, while

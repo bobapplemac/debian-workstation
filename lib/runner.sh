@@ -81,7 +81,8 @@ main() {
     # Persist before invoking helpers as the desktop user. A root-owned remote
     # mktemp source directory is deliberately inaccessible to other accounts.
     local installed=/usr/local/lib/debian-workstation
-    python3 "$DW_ROOT/scripts/persist.py" "$DW_ROOT" "$installed"
+    # Elevated imports must not leave root-owned bytecode in the user's download.
+    python3 -B "$DW_ROOT/scripts/persist.py" "$DW_ROOT" "$installed"
     DW_ROOT=$installed
     export DW_ROOT
     for name in base network repositories desktop graphics assets applications; do

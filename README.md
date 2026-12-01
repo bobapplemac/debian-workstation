@@ -109,8 +109,10 @@ when needed and adds desktop features without redesigning that base.
 Use a fresh Debian 13 amd64 installation. The console-to-Cinnamon X11 workflow
 is validated on VMware. Wayland, other
 desktops/distributions/architectures and arbitrary existing network configurations
-are unsupported. Physical hardware and other hypervisors are not yet acceptance
-validated. Internet access is required. If using a conventional minimal Debian
+are unsupported. An RTX 5060 Ti installation worked after manual Secure Boot MOK
+enrollment; the integrated enrollment flow still needs hardware acceptance. Other
+physical hardware and hypervisors retain their documented test scope. Internet
+access is required. If using a conventional minimal Debian
 system, install `bash python3 ca-certificates curl wget sudo` first as root, provide
 working Debian Trixie/security sources (including contrib for Core Fonts), and
 grant your regular account sudo access before running as that account.

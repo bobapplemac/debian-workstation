@@ -1,0 +1,14 @@
+[Unit]
+Description=Verify workstation NVIDIA driver and Secure Boot trust
+After=systemd-modules-load.service
+Before=display-manager.service nvidia-persistenced.service
+ConditionPathExists=/var/lib/debian-workstation/nvidia-boot.json
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/lib/debian-workstation/scripts/graphics/secure-boot.py boot
+RemainAfterExit=yes
+TimeoutStartSec=90
+
+[Install]
+WantedBy=multi-user.target

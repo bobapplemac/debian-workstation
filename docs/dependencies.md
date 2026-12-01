@@ -10,7 +10,8 @@ key fingerprint 02182E60104FCDC26EAE1B8597A5D4CB8793F200 and an exact driver/run
 allowlist (all other vendor packages blocked). The selected open kernel module
 uses matching proprietary user-space/firmware, not a fully open stack. Intel/AMD
 firmware/Mesa remain native Debian packages. See graphics.md for trust, candidate
-support checks, update policy and pending physical-hardware validation.
+support checks, update policy and the physical RTX 5060 Ti result. The integrated
+Secure Boot enrollment/boot verifier still needs hardware acceptance.
 
 The baseline companion was reviewed at
 `8446f8dccd9e3da21f180bbc6fac22ebf0081d0b`. Its preseed creates only root,

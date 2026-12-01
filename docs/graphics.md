@@ -92,18 +92,62 @@ newer builds. The exact allowlist may need review when vendor package names chan
 
 ## Secure Boot
 
-Secure Boot is never disabled. On UEFI its state must be readable. If enabled,
-the default DKMS MOK is generated if needed and must already be enrolled before
-the driver transaction proceeds. Otherwise installation stops with instructions:
+Secure Boot is never disabled or relaxed. Before installing drivers, the installer
+checks `mokutil --sb-state` on UEFI; unreadable or unknown status stops provisioning.
+Legacy BIOS and disabled Secure Boot do not require MOK enrollment.
+
+After the existing driver transaction and DKMS build, the installer identifies
+the signing certificate from `/etc/dkms/framework.conf` and its ordered
+`framework.conf.d/*.conf` overrides, with the standard DKMS/shim public certificate
+locations as candidates. It cryptographically verifies the signatures on the
+next-boot kernel's NVIDIA core, modeset, DRM and UVM modules, plus peermem when
+present. Compressed modules are supported. A certificate with the same subject
+name but a different key is rejected; unsigned modules or mismatched certificates
+stop setup. Custom signing tools whose certificate cannot be discovered require
+administrator review, not guessed enrollment.
+
+The verified public certificate is saved as
+`/var/lib/debian-workstation/nvidia-signing.der`; its original path and SHA256
+fingerprint are reported and recorded in `nvidia-boot.json` in the same directory.
+Private keys and enrollment passwords are never copied or stored by this project.
+The installer checks actual MOK state on every run: an enrolled certificate needs
+no import, an exact pending-enrollment fingerprint needs no second request, and a
+pending deletion stops for review. An unrelated pending certificate does not count.
+
+When enrollment is needed, the installer offers to run `mokutil --import` through
+the controlling terminal. Accept and choose a temporary password at mokutil's own
+prompt. At reboot, use the Debian shim boot entry and the blue MOK manager screen:
+**Enroll MOK -> Continue -> Yes**, enter that password, then reboot again. SSH
+installations still need physical or remote-console access for this firmware step.
+If the prompt is missed or enrollment is canceled, the driver remains untrusted;
+rerun graphics provisioning from a console to request enrollment again.
+
+Declining the prompt, having no terminal, or setting
+`DEBIAN_FRONTEND=noninteractive` defers enrollment and prints a warning/manual
+command. Provisioning continues so the other workstation modules can finish;
+this does **not** mean NVIDIA is ready to boot. For an unattended run, arrange
+trust beforehand or run the printed command interactively before reboot:
 
 ```bash
-sudo mokutil --import /var/lib/dkms/mok.pub
+sudo mokutil --import /var/lib/debian-workstation/nvidia-signing.der
 ```
 
-Choose a temporary enrollment password, reboot through the physical MOK screen,
-enroll the key, then rerun graphics provisioning. A script cannot complete this
-console trust decision unattended. Custom DKMS signing-key arrangements require
-administrator review. No enrollment password is stored in project configuration.
+Until enrollment completes, NVIDIA services and LightDM may fail. No automatic
+reboot, password generation, existing MOK request cancellation or Secure Boot
+disablement is performed. Pending enrollment is distinct from a verified DKMS
+build; the boot verifier fails clearly if trust is still missing.
+
+For a custom certificate, after reviewing the public key and signing arrangement,
+the root-only helper supports an explicit certificate (substitute the actual
+kernel from `/vmlinuz` and the selected `open` or `debian` flavor):
+
+```bash
+sudo python3 /usr/local/lib/debian-workstation/scripts/graphics/secure-boot.py \
+  provision --kernel KERNEL_VERSION --flavor open --certificate /path/to/public.der
+```
+
+This verifies all module signatures before considering an import. It does not
+replace a failed or incomplete package/DKMS installation; complete that first.
 
 ## Rerun and verification
 
@@ -115,11 +159,21 @@ needed. To run only graphics from an updated complete checkout:
 bash install.sh --module graphics --config config.local.conf
 ```
 
-After reboot, the verifier checks a project-managed NVIDIA stack using modinfo,
-nvidia-smi and glxinfo. Also inspect:
+After reboot, `debian-workstation-nvidia-verify.service` checks trust and current
+module signatures before LightDM and nvidia-persistenced are started, loads NVIDIA, checks the loaded
+version/family and retries `nvidia-smi` within a bounded startup window. It runs
+on each boot, without blocking boot with a password prompt or disabling security.
+Its failure is recorded in the system journal even when the desktop cannot start;
+it does not suppress LightDM's independent attempt to start.
+
+The read-only workstation verifier checks live trust/initialization and the boot
+service, alongside modinfo, nvidia-smi and glxinfo. From a console, inspect:
 
 ```bash
 nvidia-smi
+systemctl status debian-workstation-nvidia-verify.service --no-pager
+journalctl -b -u debian-workstation-nvidia-verify.service --no-pager
+python3 /usr/local/lib/debian-workstation/scripts/graphics/secure-boot.py verify
 modinfo -F license nvidia
 dkms status
 glxinfo -B
@@ -130,9 +184,13 @@ Confirm the GPU, open module and accelerated renderer, then test resolution chan
 and logout/login. Hybrid/multi-GPU routing remains native; the installer does not
 force an NVIDIA-only Xorg configuration.
 
-Hardware fixtures, candidate checks and actual signed-repository APT simulations
-passed. DKMS installation, Secure Boot enrollment and RTX 5060 Ti display boot are
-**not yet hardware validated**. They must be tested on the target workstation.
+Physical RTX 5060 Ti testing reported on 2026-11-30 validated detection, the official
+repository, NVIDIA 620.70.10 open-module installation and DKMS compilation. Secure
+Boot initially rejected the unenrolled signer; manual import of
+`/var/lib/dkms/mok.pub` and MOK enrollment restored driver/display operation.
+The new automated enrollment/boot-verification flow still requires a fresh
+hardware run. Fixture tests and signed-repository simulations remain separate
+from that hardware acceptance.
 
 Optional read-only live dependency test (APT, python3-apt, network and a verified
 keyring required):
@@ -158,3 +216,7 @@ Primary sources: [NVIDIA Debian installation](https://docs.nvidia.com/datacenter
 [Debian Trixie open module](https://packages.debian.org/trixie/nvidia-open-kernel-dkms),
 [Debian backports driver](https://packages.debian.org/trixie-backports/nvidia-driver),
 [NVIDIA Debian 13 repository](https://developer.download.nvidia.com/compute/cuda/repos/debian13/x86_64/).
+
+Secure Boot references: [Debian Secure Boot and DKMS](https://wiki.debian.org/SecureBoot),
+[mokutil options](https://manpages.debian.org/trixie/mokutil/mokutil.1.en.html),
+[DKMS signing configuration](https://github.com/dkms-project/dkms/blob/v3.2.2/dkms.in).

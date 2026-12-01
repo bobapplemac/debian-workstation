@@ -1,23 +1,15 @@
 #!/bin/bash
 # SPDX-License-Identifier: 0BSD
 graphics_prepare_kernel() {
-    local secureboot
-    apt_install dkms mokutil linux-image-amd64 linux-headers-amd64
-    if [[ -d /sys/firmware/efi ]]; then
-        secureboot=$(LC_ALL=C mokutil --sb-state) || die 'Cannot determine Secure Boot state; resolve EFI access before installing DKMS graphics.'
-        if [[ $secureboot == *'SecureBoot enabled'* ]]; then
-            dkms generate_mok
-            if ! mokutil --test-key /var/lib/dkms/mok.pub; then
-                die 'Secure Boot requires enrolling the DKMS key. Run sudo mokutil --import /var/lib/dkms/mok.pub, choose a temporary password, reboot and enroll it at the MOK screen, then rerun. Secure Boot has not been disabled.'
-            fi
-        elif [[ $secureboot != *'SecureBoot disabled'* ]]; then
-            die "Unrecognized Secure Boot state: $secureboot"
-        fi
-    fi
+    local root
+    root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+    apt_install dkms mokutil openssl zstd linux-image-amd64 linux-headers-amd64
+    python3 "$root/scripts/graphics/secure-boot.py" state
 }
 
 graphics_verify_kernel() {
-    local flavor=$1 version=$2 kernel license built upstream
+    local flavor=$1 version=$2 kernel license built upstream root
+    root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
     kernel=$(basename "$(readlink -f /vmlinuz)")
     [[ $kernel == vmlinuz-*-amd64 ]] || die 'Cannot identify the Debian amd64 next-boot kernel from /vmlinuz; inspect DKMS status before reboot.'
     kernel=${kernel#vmlinuz-}
@@ -33,6 +25,11 @@ graphics_verify_kernel() {
     upstream=${upstream%%-*}
     [[ $built == "$upstream" ]] || die "DKMS module version $built differs from user-space $version"
     dkms status
+    # Validate the actual DKMS signatures after installation, before clearing markers.
+    atomic_install "$root/assets/nvidia-verify.service" /etc/systemd/system/debian-workstation-nvidia-verify.service
+    systemctl daemon-reload
+    systemctl enable debian-workstation-nvidia-verify.service
+    python3 "$root/scripts/graphics/secure-boot.py" provision --kernel "$kernel" --flavor "$flavor"
     printf '%s\n' "$version" > "/var/lib/debian-workstation/nvidia-$flavor.version"
     printf '%s\n' "$kernel" > "/var/lib/debian-workstation/nvidia-$flavor.kernel"
     rm -f "/var/lib/debian-workstation/nvidia-$flavor.pending"

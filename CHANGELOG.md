@@ -36,6 +36,10 @@
 
 ### Fixed
 
+- Handle NVIDIA Secure Boot enrollment after verifying the actual DKMS module
+  signatures; recognize enrolled/pending certificates, offer interactive MOK
+  import, and provide unattended/console recovery instructions without disabling
+  Secure Boot. Verify driver trust and initialization at each boot before LightDM.
 - Bind graphical-session services to the actual LightDM/Cinnamon session lifetime
   so portal backends stop before X teardown and restart cleanly after login.
 - Discover Gear Lever's generated Notepadqq version/hash names and repair its

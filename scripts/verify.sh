@@ -29,6 +29,10 @@ check 'Gear Lever autostart' bash -c 'find "$HOME/.config/autostart" -iname "*ge
 check 'Graphical boot' bash -c '[[ $(systemctl get-default) == graphical.target ]]'
 check 'No pending NVIDIA installation' test ! -e /var/lib/debian-workstation/nvidia-open.pending
 check 'No pending Debian NVIDIA installation' test ! -e /var/lib/debian-workstation/nvidia-debian.pending
+if [[ -f /var/lib/debian-workstation/nvidia-open.version || -f /var/lib/debian-workstation/nvidia-debian.version ]]; then
+    check 'NVIDIA Secure Boot trust and initialization' python3 "$root/scripts/graphics/secure-boot.py" verify
+    check 'NVIDIA boot verification service' systemctl is-active debian-workstation-nvidia-verify.service
+fi
 if [[ -f /var/lib/debian-workstation/nvidia-open.version ]]; then
     check 'Loaded NVIDIA open kernel module' bash -c '[[ -d /sys/module/nvidia ]] && license=$(modinfo -F license nvidia) && [[ $license == *MIT*GPL* || $license == *GPL*MIT* ]]'
     check 'NVIDIA driver and detected GPUs' nvidia-smi

@@ -26,12 +26,21 @@ integrated workflow, rather than only rerunning modules on the development deskt
 | Appearance and assets | Native artwork/glyph checks and verifier passed; earlier supplied-cursor run verified 3,072 native XCursor loads |
 | Networking | Fresh-VM migrated Ethernet connection and DNS worked after reboot |
 | Package policy | Isolated libapt candidate/security-fallback tests and removal checks passed |
-| NVIDIA metadata/dependencies | Signed repository/package manifests support the tested open RTX 5060 Ti and Debian proprietary GTX 1080 fixtures; no physical driver installation claimed |
+| NVIDIA metadata/dependencies | Signed repository/package manifests support the tested open RTX 5060 Ti and Debian proprietary GTX 1080 fixtures |
+| Physical RTX 5060 Ti — 2026-11-30 | User confirmed NVIDIA 620.70.10 open-module installation/DKMS build; manual MOK import and reboot enrollment resolved Secure Boot rejection and restored display operation |
 
 The native Cinnamon lock screen is the accepted implementation. Alternate-locker
 experiments were discarded and are not included in the installer.
 
 ## Automated checks
+
+The 2026-11-30 Secure Boot change passed all 81 regression tests under Debian WSL,
+including 20 enrollment/signature/boot tests, with no skips. Real Linux sign-file
+and OpenSSL fixtures verify actual signature matching, same-name wrong-certificate
+rejection, tampering and compressed modules. Firmware operations, terminal prompts
+and boot initialization use isolated mocks; no firmware trust or physical GPU was
+changed during this automated run. ShellCheck, Bash/Python syntax, systemd unit
+validation and documentation/configuration checks passed.
 
 The 2026-11-26 repository audit passed all 61 tests under Debian 13 WSL, with
 the opt-in isolated systemd fixture and offline NetworkManager checks enabled;
@@ -47,9 +56,11 @@ generated Python bytecode does not.
 
 ## Separate scenario/hardware validation
 
-Physical NVIDIA/Intel/AMD driver installation and display boot, Secure Boot
-enrollment, other hypervisors, multi-monitor/HiDPI and additional network profiles
-are not established by the VMware acceptance. Wayland and existing desktop
+The reported RTX 5060 Ti result establishes the existing package/build path and
+manual enrollment recovery. The new automatic enrollment/boot verifier still
+needs hardware acceptance. Other GPU families, Secure Boot configurations,
+hypervisors, multi-monitor/HiDPI and additional network profiles are not established
+by that result or the VMware acceptance. Wayland and existing desktop
 conversion are outside the supported baseline. See [graphics](graphics.md),
 [networking](networking.md), and [acceptance](acceptance.md).
 

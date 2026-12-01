@@ -37,6 +37,14 @@ that name appears on the greeter. On physical GPU hardware, test the graphics of
 and explicit decline path; a virtual GPU should retain its existing guest driver.
 See [graphics acceptance](graphics.md) for NVIDIA open-module, Secure Boot and
 RTX 5060 Ti boot checks, which require real hardware.
+With Secure Boot enabled, verify the reported certificate matches the built
+modules and that accepting MOK import prompts for a temporary password. Complete
+enrollment at the next reboot; confirm the NVIDIA boot verification service and
+LightDM both start. Rerun provisioning with that enrolled certificate and with an
+already pending request: neither should request a duplicate import. On a disposable
+hardware trial, also test declining/deferred enrollment, no terminal, and a canceled
+MOK screen; diagnostics must explain the required console recovery. Never remove a
+working enrolled key from a production machine just to exercise those paths.
 On an older NVIDIA card, verify that a separate proprietary-driver offer appears
 only when Debian's manifest supports it. Test decline, NVIDIA_LEGACY=no and
 noninteractive behavior. Never accept an incompatible older driver for Blackwell

@@ -8,7 +8,8 @@ functional Cinnamon X11 desktop. See [validation](validation.md) and the
 [repeatable acceptance procedure](acceptance.md).
 
 The supported workflow is a fresh installation. Existing KDE/other-desktop
-conversions are handled separately. Physical GPU boot/Secure Boot, other
+conversions are handled separately. Physical RTX 5060 Ti installation and manual
+MOK recovery have since worked; the new enrollment automation, other
 hypervisors and additional hardware/network profiles retain their documented
 validation scope; they are not blockers for the accepted VMware baseline.
 

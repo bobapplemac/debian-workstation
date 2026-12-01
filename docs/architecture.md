@@ -15,6 +15,14 @@ repositories -> curated desktop packages -> optional physical GPU drivers -> opt
 repositories/Flatpak -> durable first-login continuation -> read-only verification.
 All seven provisioning modules run in the system phase. Session preferences use the actual
 logged-in Cinnamon user's GSettings/D-Bus. No fake root D-Bus session is used.
+
+For managed NVIDIA stacks, Secure Boot handling follows the DKMS build: verify
+the actual public signer, check enrolled/pending MOK state, and offer enrollment
+through the terminal. A system boot verifier checks trust and driver initialization
+before LightDM/nvidia-persistenced. Deferred enrollment does not stop the other
+provisioning modules, but leaves a clear console action and a failing boot check
+until trust is established. Driver-family selection remains unchanged; see
+[graphics](graphics.md).
 Offline dconf databases could set simple preferences, but do not configure live
 applets, portal permissions, GTK icon verification or grid initialization; keeping
 those operations in one visible continuation is simpler and avoids bus ownership
